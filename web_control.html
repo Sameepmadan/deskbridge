@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskBridge</title>
+
+<style>
+body{
+    background:#111;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+img{
+    width:95%;
+    max-width:900px;
+    background:black;
+}
+#touchpad{
+    width:90%;
+    height:150px;
+    background:#333;
+    margin:15px auto;
+    touch-action:none;
+    border-radius:8px;
+}
+button, input{
+    padding:10px;
+    font-size:16px;
+    margin:5px;
+}
+#keyboard{
+    width:90%;
+}
+</style>
+</head>
+
+<body>
+
+<h2>DeskBridge</h2>
+
+<input type="password" id="pwd" placeholder="Password">
+<button onclick="connect()">Connect</button>
+
+<br><br>
+
+<button onclick="leftClick()">Left Click</button>
+<button onclick="rightClick()">Right Click</button>
+
+<br><br>
+
+<img id="screen">
+
+<div id="touchpad"></div>
+
+<input id="keyboard" placeholder="Type text here">
+<br>
+<button onclick="sendText()">Send</button>
+<button onclick="backspace()">Backspace</button>
+
+<script>
+let pwd = "";
+const img = document.getElementById("screen");
+const tp = document.getElementById("touchpad");
+
+let last = null;
+let lastSent = 0;
+
+function connect(){
+    pwd = document.getElementById("pwd").value;
+    if(!pwd){
+        alert("Enter password");
+        return;
+    }
+    img.src = "/video";
+}
+
+// ================= TOUCHPAD =================
+tp.addEventListener("touchstart", e=>{
+    last = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+    };
+});
+
+tp.addEventListener("touchmove", e=>{
+    e.preventDefault();
+    if(!last) return;
+
+    const now = Date.now();
+    if(now - lastSent < 30) return;
+    lastSent = now;
+
+    let dx = e.touches[0].clientX - last.x;
+    let dy = e.touches[0].clientY - last.y;
+
+    last = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+    };
+
+    fetch("/control",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            type:"move",
+            dx: dx * 1.5,
+            dy: dy * 1.5,
+            password: pwd
+        })
+    });
+});
+
+tp.addEventListener("touchend", ()=>{
+    last = null;
+});
+
+// ================= CLICK FUNCTIONS =================
+function leftClick(){
+    fetch("/control", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            type: "click",
+            password: pwd
+        })
+    });
+}
+
+function rightClick(){
+    fetch("/control", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            type: "right_click",
+            password: pwd
+        })
+    });
+}
+
+// ================= KEYBOARD =================
+function sendText(){
+    const text = document.getElementById("keyboard").value;
+    if(!text) return;
+
+    fetch("/control", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            type: "type",
+            text: text,
+            password: pwd
+        })
+    });
+
+    document.getElementById("keyboard").value = "";
+}
+
+function backspace(){
+    fetch("/control", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            type: "backspace",
+            password: pwd
+        })
+    });
+}
+</script>
+
+</body>
+</html>
