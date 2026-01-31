@@ -1,0 +1,10 @@
+# Virtual environments
+abc/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated files
+web_control_qr.png
